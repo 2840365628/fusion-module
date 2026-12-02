@@ -11,6 +11,7 @@ export interface ModuleManifestBuildPluginOptions {
   previewImage?: string
   /** 能力契约，原样写入 manifest.json；不传则不写 contract 字段 */
   contract?: ModuleContract
+  preview?: boolean
 }
 
 const ContractFields = ['provides', 'requires', 'optional', 'emits', 'listens'] as const
@@ -61,6 +62,7 @@ export const moduleManifestBuildPlugin = (options: ModuleManifestBuildPluginOpti
     style = './style.css',
     previewImage = './preview.png',
     contract,
+    preview = false,
   } = options
 
   let resolveConfig: ResolvedConfig
@@ -99,6 +101,7 @@ export const moduleManifestBuildPlugin = (options: ModuleManifestBuildPluginOpti
         ...manifest,
         entry,
         ...(contract ? { contract } : {}),
+        ...(preview ? { preview: true } : {}),
         ...(hasStyle ? { style } : {}),
         ...(hasPreview ? { previewImage } : {}),
       }

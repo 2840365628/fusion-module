@@ -22,6 +22,7 @@ export interface ModuleRuntimeContext {
   config?: Record<string, unknown>
   event?: ModuleEventBus
   state?: ModuleState
+  preview?: boolean
 }
 
 export interface RemoteModule {
@@ -42,4 +43,5 @@ export interface ModuleManifest extends ModuleManifestMeta {
   previewImage?: string
   /** 能力契约，0.3.0 新增；旧版本构建的模块没有该字段 */
   contract?: ModuleContract
+  preview?: boolean
 }
