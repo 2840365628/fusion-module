@@ -1,5 +1,16 @@
 # @fusion-module/vite-plugin-module-manifest
 
+## 1.2.0
+
+### Minor Changes
+
+- 173ee07: 新增可选的 `preview` 标记。构建插件启用 `preview` 时，在 `manifest.json` 中写入 `preview: true`。
+
+### Patch Changes
+
+- Updated dependencies [173ee07]
+  - @fusion-module/contracts@0.4.0
+
 ## 1.1.0
 
 ### Minor Changes

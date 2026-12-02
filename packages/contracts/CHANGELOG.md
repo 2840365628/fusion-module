@@ -1,5 +1,11 @@
 # @fusion-module/contracts
 
+## 0.4.0
+
+### Minor Changes
+
+- 173ee07: 新增可选的 `preview` 标记。构建插件启用 `preview` 时，在 `manifest.json` 中写入 `preview: true`。
+
 ## 0.3.0
 
 ### Minor Changes
