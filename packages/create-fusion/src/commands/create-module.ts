@@ -28,6 +28,10 @@ export const createModule = async () => {
     validate: (value) => (value.trim() ? true : '模块名称不能为空'),
   })
 
+  const moduleDescription = await input({
+    message: '请输入模块描述(可选)',
+  })
+
   const thirdPartyLibs = await checkbox({
     message: '请选择模块需要的第三方库(Vue、Vue Query 必选)',
     choices: [
@@ -51,6 +55,8 @@ export const createModule = async () => {
   const templateData = {
     moduleCode,
     moduleName,
+    moduleDescription: moduleDescription.trim(),
+    moduleDescriptionJson: JSON.stringify(moduleDescription.trim()),
     useVue: thirdPartyLibs.includes('vue'),
     useVueQuery: thirdPartyLibs.includes('vueQuery'),
     useElementPlus: thirdPartyLibs.includes('elementPlus'),

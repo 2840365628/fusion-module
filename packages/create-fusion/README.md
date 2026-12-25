@@ -14,7 +14,7 @@ pnpm create @fusion-module/fusion module
 npx @fusion-module/create-fusion module
 ```
 
-按提示输入模块 `code`、名称,并勾选所需的第三方库(Vue、Vue Query 必选)。
+按提示输入模块 `code`、名称、描述,并勾选所需的第三方库(Vue、Vue Query 必选)。描述可留空。
 
 ## 生成产物
 
@@ -27,7 +27,7 @@ modules/<code>/
 └── src/
     ├── index.ts          # 导出 RemoteModule { mount, unmount }
     ├── manifest.ts       # ModuleManifestMeta
-    ├── mount.ts          # createApp + AppProviders + 按需挂载所选库
+    ├── mount.ts          # 每次 mount 创建独立 app，并返回 RemoteModuleHandle
     ├── index.vue
     ├── axios.ts
     ├── style.css

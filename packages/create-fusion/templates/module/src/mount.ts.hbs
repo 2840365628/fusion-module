@@ -12,19 +12,21 @@ import EleAdminPlus from 'ele-admin-plus'
 {{/if}}
 import AppComponent from './index.vue'
 import { setHttp } from './axios'
-import type { ModuleRuntimeContext } from '@fusion-module/contracts'
+import type { ModuleRuntimeContext, RemoteModuleHandle } from '@fusion-module/contracts'
 import { AppProviders } from '@packages/ui'
 
-let app: App<Element> | null = null
+/** Living mount handles of this module definition. */
+const instances = new Set<RemoteModuleHandle>()
 
-export const mount = (container: HTMLElement, context: ModuleRuntimeContext) => {
-  if (app) unmount()
-
+export const mount = (
+  container: HTMLElement,
+  context: ModuleRuntimeContext,
+): RemoteModuleHandle => {
   if (context.axios) {
     setHttp(context.axios)
   }
 
-  app = createApp({
+  const app: App<Element> = createApp({
     render() {
       return h(AppProviders, { license: context.license }, { default: () => h(AppComponent, { context }) })
     },
@@ -48,10 +50,29 @@ export const mount = (container: HTMLElement, context: ModuleRuntimeContext) => 
   })
 
   app.mount(container)
+
+  let disposed = false
+  const handle: RemoteModuleHandle = {
+    unmount() {
+      if (disposed) return
+      disposed = true
+      app.unmount()
+      instances.delete(handle)
+    },
+  }
+
+  instances.add(handle)
+  return handle
 }
 
+/**
+ * Tear down every living mount of this module definition.
+ *
+ * @deprecated Prefer the {@link RemoteModuleHandle} returned by {@link mount}.
+ * Kept for older hosts and runtimes that still call module-level unmount.
+ */
 export const unmount = () => {
-  if (!app) return
-  app.unmount()
-  app = null
+  for (const handle of [...instances]) {
+    handle.unmount()
+  }
 }

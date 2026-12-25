@@ -5,4 +5,7 @@ export const manifestMeta: ModuleManifestMeta = {
   name: '{{moduleName}}',
   version: '0.0.1',
   runtime: 'vue-esm-app',
+{{#if moduleDescription}}
+  description: {{{moduleDescriptionJson}}},
+{{/if}}
 }

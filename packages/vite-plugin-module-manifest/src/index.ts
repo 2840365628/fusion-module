@@ -8,9 +8,9 @@ export interface ModuleManifestBuildPluginOptions {
   entry?: string
   style?: string
   manifestFileName?: string
-  previewImage?: string
-  /** 能力契约，原样写入 manifest.json；不传则不写 contract 字段 */
+  /** Capability contract written to manifest.json as-is. Omitted when not provided. */
   contract?: ModuleContract
+  /** When true, writes `preview: true` into manifest.json. */
   preview?: boolean
 }
 
@@ -60,7 +60,6 @@ export const moduleManifestBuildPlugin = (options: ModuleManifestBuildPluginOpti
     entry = './index.es.js',
     manifestFileName = 'manifest.json',
     style = './style.css',
-    previewImage = './preview.png',
     contract,
     preview = false,
   } = options
@@ -90,20 +89,12 @@ export const moduleManifestBuildPlugin = (options: ModuleManifestBuildPluginOpti
         () => false,
       )
 
-      const previewFileName = previewImage.replace(/^\.\//, '')
-      const previewPath = resolve(outDir, previewFileName)
-      const hasPreview = await access(previewPath).then(
-        () => true,
-        () => false,
-      )
-
       const buildManifest: ModuleManifest = {
         ...manifest,
         entry,
         ...(contract ? { contract } : {}),
         ...(preview ? { preview: true } : {}),
         ...(hasStyle ? { style } : {}),
-        ...(hasPreview ? { previewImage } : {}),
       }
 
       await mkdir(dirname(manifestPath), { recursive: true })
