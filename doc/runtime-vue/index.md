@@ -2,7 +2,7 @@
 
 Vue 3 绑定层。把 runtime 的命令式装载 API 包装为声明式组件 `RemoteModuleSlot`，并提供把 `ModuleState` 桥接为 Vue 响应式引用的 `useModuleState`。
 
-依赖：`@fusion-module/contracts`（仅类型）、`@fusion-module/runtime`（值依赖：`mountModule`/`unmountModule`）、`vue ^3.4`（peer，由宿主提供）。
+依赖：`@fusion-module/contracts`（仅类型）、`@fusion-module/runtime`（值依赖：`activateModule`/`mountModule`/`unmountModule`）、`vue ^3.4`（peer，由宿主提供）。
 
 构建：因包含 `.vue` SFC，本包是 monorepo 中唯一用 **vite build** 而非 tsup 构建的包（`@vitejs/plugin-vue` 编译 SFC，`vite-plugin-dts` 产出类型）。SFC 的 scoped 样式被抽取为独立产物 `runtime-vue.css`，经 `exports["./style.css"]` 暴露，`sideEffects: ["**/*.css"]` 防止打包器摇掉样式导入。
 
@@ -44,7 +44,7 @@ export * from './hooks/use-module-state'
 index.ts
  ├── remote-module-slot.vue
  │     ├── vue（nextTick / onBeforeUnmount / onMounted / ref / shallowRef / useTemplateRef / watch）
- │     ├── @fusion-module/runtime（mountModule / unmountModule / type ModuleInstance）
+ │     ├── @fusion-module/runtime（activateModule / mountModule / unmountModule / type ModuleInstance）
  │     ├── @fusion-module/contracts（type ModuleManifest / ModuleRuntimeContext / RemoteModule）
  │     ├── remote-module-loading.vue（默认插槽内容）
  │     └── remote-module-error.vue（默认插槽内容）
@@ -54,4 +54,4 @@ index.ts
        └── import type ← contracts（ModuleRuntimeContext）
 ```
 
-注意 `useModuleState` **不依赖 runtime**：它面向协议接口 `ModuleState` 编程，与 runtime 的 `createModuleState` 实现解耦。整个包对 runtime 的值依赖只有 Slot 中的 `mountModule`/`unmountModule` 两个函数。
+注意 `useModuleState` **不依赖 runtime**：它面向协议接口 `ModuleState` 编程，与 runtime 的 `createModuleState` 实现解耦。整个包对 runtime 的值依赖只有 Slot 中的 `activateModule`/`mountModule`/`unmountModule`。

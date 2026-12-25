@@ -66,8 +66,8 @@ runtime-vue / remote-module-slot.vue
 runtime / mount-module.ts  ── mountModule({ manifest, container, context })
   │   ② loadStyle(manifest.style)        → <link> 注入 + 去重缓存
   │   ③ loadRemoteModule(manifest.entry) → 动态 import + 默认导出校验 + Promise 缓存
-  │   ④ remoteModule.mount(container, context)
-  │   ⑤ 返回 ModuleInstance
+  │   ④ activateModule(): remoteModule.mount(container, context)
+  │   ⑤ 归一化 mount 返回值 → ModuleInstance.handle
   ▼
 远程模块（满足 contracts 的 RemoteModule 协议）
   │ 在 container 内自行渲染，经 context.event / context.state 与宿主通信
@@ -76,7 +76,7 @@ runtime / event & store
   │ createModuleEventBus(): Map<type, Set<handler>> 发布订阅
   │ createModuleState():    zustand vanilla store 键值容器
   ▼
-卸载：unmountModule(instance) → remoteModule.unmount() → Slot 清空容器
+卸载：unmountModule(instance) → instance.handle.unmount() → Slot 清空容器
 ```
 
 `context` 对象由宿主构造后**原样透传**：runtime-vue 不读取、不修改它，runtime 仅把它作为 `mount` 的第二参数传给远程模块。事件总线与状态容器是否放进 context、放几个实例，完全由宿主决定——runtime 只提供工厂函数。
@@ -85,7 +85,7 @@ runtime / event & store
 
 两个 Vite 插件分别服务于链路的两端：
 
-- **模块侧**：`vite-plugin-module-manifest` 在模块构建结束（`closeBundle`）时，把 `ModuleManifestMeta`（code/name/version/runtime）与产物相对路径（entry/style/previewImage）合并为 `ModuleManifest`，写出 `manifest.json`。其中 style 与 previewImage 仅在对应产物文件确实存在时才写入字段。
+- **模块侧**：`vite-plugin-module-manifest` 在模块构建结束（`closeBundle`）时，把 `ModuleManifestMeta`（code/name/version/runtime，可选 description）与产物相对路径（entry/style）合并为 `ModuleManifest`，写出 `manifest.json`。其中 style 仅在对应产物文件确实存在时才写入；`contract` / `preview` 由插件选项决定是否写入。
 - **宿主侧**：`vite-plugin-module-shared` 在宿主 HTML 生成（`transformIndexHtml`）时，向 `<head>` 头部注入 `<script type="importmap">`。开发模式（`serve`）使用 `devImports` 表，生产构建使用 `imports` 表，使远程模块产物中 external 掉的裸模块说明符（如 `vue`）在运行时解析到宿主提供的副本。
 
 两者不互相通信，也不与 runtime 通信；协作完全通过**约定的产物形态**完成：manifest 插件产出的 JSON 形状 = contracts 的 `ModuleManifest` = runtime `mountModule` 的输入；shared 插件产出的 import map = 浏览器原生机制，使 runtime 中的 `import(entry)` 能解析模块产物内部的裸说明符。
@@ -95,6 +95,7 @@ runtime / event & store
 | 设计点 | 位置 | 说明 |
 |---|---|---|
 | 模块加载并发去重 | [loader](/runtime/loader#loadremotemodule) | 以 entry URL 为键缓存 Promise，失败时从缓存删除以允许重试 |
+| 按次挂载句柄 | [生命周期](/runtime/lifecycle#activatemodule) | `mount` 返回 handle；`unmountModule` 只销毁对应那一次挂载 |
 | 样式加载幂等 | [loader](/runtime/loader#loadstyle) | Promise 缓存 + DOM 标记（`data-platform-runtime-style` / `data-loaded`）双层去重 |
 | 切换竞态控制 | [RemoteModuleSlot](/runtime-vue/remote-module-slot#竞态控制) | `loadVersion` 单调递增版本号 + `disposed` 标志 + `isCurrentLoad` 三处校验点 |
 | 加载串行化 | [RemoteModuleSlot](/runtime-vue/remote-module-slot#loadqueue-串行队列) | `loadQueue` Promise 链保证 cleanup→mount 不交错 |

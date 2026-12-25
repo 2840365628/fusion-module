@@ -9,8 +9,9 @@ packages/runtime/src/
 ├── index.ts                        # 聚合导出
 ├── module-instance.ts              # ModuleInstance 接口
 ├── lifecycle/
+│   ├── activate-module.ts          # activateModule：挂载并归一化 handle
 │   ├── mount-module.ts             # mountModule：装载编排
-│   └── unmount-module.ts           # unmountModule：卸载
+│   └── unmount-module.ts           # unmountModule：按实例卸载
 ├── loader/
 │   ├── load-remote-module.ts       # loadRemoteModule：动态 import + Promise 缓存
 │   └── load-style.ts               # loadStyle：<link> 注入 + 双层去重
@@ -26,17 +27,20 @@ packages/runtime/src/
 
 ```ts
 export * from './module-instance'
+export * from './lifecycle/activate-module'
 export * from './lifecycle/mount-module'
 export * from './lifecycle/unmount-module'
 export * from './event/create-module-event-bus'
 export * from './store/index'
 ```
 
-即包入口公开导出共 6 个符号：
+即包入口公开导出这些符号：
 
 | 符号 | 类别 | 源文件 | 文档 |
 |---|---|---|---|
 | `ModuleInstance` | interface | `module-instance.ts` | [生命周期](/runtime/lifecycle#moduleinstance) |
+| `ActivateModuleOptions` | interface | `lifecycle/activate-module.ts` | [生命周期](/runtime/lifecycle#activatemoduleoptions) |
+| `activateModule` | async 函数 | `lifecycle/activate-module.ts` | [生命周期](/runtime/lifecycle#activatemoduleactivatemoduleoptions-promisemoduleinstance) |
 | `MountModuleOptions` | interface | `lifecycle/mount-module.ts` | [生命周期](/runtime/lifecycle#mountmoduleoptions) |
 | `mountModule` | async 函数 | `lifecycle/mount-module.ts` | [生命周期](/runtime/lifecycle#mountmodule) |
 | `unmountModule` | async 函数 | `lifecycle/unmount-module.ts` | [生命周期](/runtime/lifecycle#unmountmodule) |
@@ -50,9 +54,13 @@ export * from './store/index'
 ```
 index.ts
  ├── module-instance.ts ──────────── import type ←── contracts
+ ├── lifecycle/activate-module.ts
+ │     ├── import type ←── module-instance.ts
+ │     └── import type ←── contracts
  ├── lifecycle/mount-module.ts
  │     ├── loader/load-style.ts            (值导入)
  │     ├── loader/load-remote-module.ts    (值导入，import type ← contracts)
+ │     ├── lifecycle/activate-module.ts    (值导入)
  │     └── import type ←── contracts
  ├── lifecycle/unmount-module.ts
  │     └── import type ←── module-instance.ts

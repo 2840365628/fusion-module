@@ -16,7 +16,7 @@ const props = defineProps<{
 - `moduleCode`：当前要装载的模块标识，是唯一被 `watch` 的响应式输入；变化触发重新装载。
 - `context`：透传给模块 `mount` 的运行时上下文；未提供时在调用点以 `{}` 兜底。组件**不会**对 context 变化做响应（未 watch）——切 context 不会触发重挂。
 - `resolveManifest`：moduleCode → `ModuleManifest` 的解析函数，由宿主实现（如何获取 manifest 是宿主自由）。
-- `loadModule`：可选的高优先级旁路——直接返回 `RemoteModule` 对象，**完全绕开** runtime 的 `mountModule`（即不走 `loadStyle`/`loadRemoteModule`），适用于宿主自己掌握模块获取方式（如 dev 模式 `import.meta.glob` 本地源码）。两者的选择在 `loadAndMount` 中：`loadModule` 存在则优先。
+- `loadModule`：可选的高优先级旁路——直接返回 `RemoteModule` 对象，**绕开** runtime 的 `mountModule`（即不走 `loadStyle`/`loadRemoteModule`），适用于宿主自己掌握模块获取方式（如 dev 模式 `import.meta.glob` 本地源码）。拿到模块定义后仍调用 runtime 的 `activateModule`，与生产路径共用 handle 归一化。两者的选择在 `loadAndMount` 中：`loadModule` 存在则优先。
 
 ## 响应式状态
 
@@ -106,14 +106,12 @@ const loadAndMount = async (version: number, moduleCode: string) => {
       await nextTick()                                                          // ⑥
       if (!moduleContainerRef.value || !isCurrentLoad(version, moduleCode)) return  // ⑦ 检查点 B
 
-      await remoteModule.mount(moduleContainerRef.value, props.context || {})   // ⑧
-
-      instance = {
-        manifest: { code: moduleCode } as ModuleManifest,                       // ⑨ 合成占位 manifest
+      instance = await activateModule({                                         // ⑧ 委托 runtime 挂载
         remoteModule,
         container: moduleContainerRef.value,
         context: props.context || {},
-      }
+        manifest: { code: moduleCode } as ModuleManifest,                       // ⑨ 合成占位 manifest
+      })
     } else if (props.resolveManifest) {                                         // ⑩ 标准分支
       const manifest = await props.resolveManifest(moduleCode)
       if (!isCurrentLoad(version, moduleCode)) return                           //    检查点 A'
@@ -149,7 +147,7 @@ const loadAndMount = async (version: number, moduleCode: string) => {
 关键点逐条说明：
 
 - **⑤⑥⑦ 为什么在 mount 之前就置 success 并等一个 tick**：模板中 loading 覆盖层（`v-if="loadStatus === 'loading'"`）与容器是兄弟节点，容器始终在 DOM 中；但置 `success` 会移除覆盖层，`await nextTick()` 等待该 DOM 更新落地，保证模块 `mount` 时容器的最终布局环境已就绪（覆盖层是 `position:absolute` 不影响容器，但状态切换统一在 mount 前完成，模块首帧不会再经历一次宿主侧 DOM 变动）。tick 之后必须重做检查点 B：`nextTick` 也是异步边界。
-- **⑨ 占位 manifest**：`loadModule` 旁路下没有真实 manifest，合成 `{ code: moduleCode }` 并 `as ModuleManifest` 断言，保证 `ModuleInstance` 形状完整（`unmountModule` 不读 manifest，安全）。
+- **⑧⑨ 旁路也走 activateModule**：`loadModule` 只替代“如何拿到 RemoteModule”，挂载与 handle 归一化仍由 runtime 完成。旁路下没有真实 manifest，合成 `{ code: moduleCode }` 并 `as ModuleManifest` 断言，保证 `ModuleInstance` 形状完整（`unmountModule` 只读 `handle`，安全）。
 - **⑬ 迟到成功的回收**：mount 本身成功了，但期间版本已过期（用户又切了模块/组件开始卸载）。此时实例不能提交——立即调用 `unmountModule` 把刚挂上的模块卸掉，防止"幽灵实例"残留在容器里。这是除 `cleanup` 外第二处会触发卸载的地方。
 - **⑮ 过期失败静默**：版本已过期的失败不打日志、不改状态——新一轮自有自己的状态归属。
 - **⑫ 配置错误**：两个加载 prop 都未提供时抛错，走 ⑯ 进入 failed 态。（类型上 `resolveManifest` 必填，此分支防御 JS 调用方。）

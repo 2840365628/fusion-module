@@ -57,8 +57,11 @@ export const useModuleResolver = () => {
       moduleCode: target.moduleCode,
       moduleName: target.moduleName,
       version: target.versionNo,          // 生效版本来自注册表（不是 manifest 里的）
+      description: parsed.description,
       entry: parsed.entry,                // './index.es.js' 相对路径
       style: parsed.style,
+      contract: parsed.contract,
+      preview: parsed.preview,
     })
   }
 
@@ -94,8 +97,8 @@ export const useModuleResolver = () => {
 ```
 
 - 布局配置（哪个格子放哪个模块、坐标尺寸）持久化在后端的个性化配置中，「系统设置 → 个性化」里可视化编辑——**新增一个业务模块到门户首页，全程零前端代码改动**：业务系统上传模块 → 管理员在配置器里把模块拖进布局 → 用户首页生效。
-- 同屏多个 Slot 各自独立加载互不阻塞；同一模块出现在多个格子时共享同一份模块代码（运行时模块缓存）。
-- 配置器的模块选择列表同样来自注册表（含 `previewImage` 预览图，即模块打包时附带的 `preview.png`）。
+- 同屏多个 Slot 各自独立加载互不阻塞；同一模块出现在多个格子时共享同一份模块代码（运行时模块缓存），但每次挂载持有自己的 handle。模块需按新模板返回 handle，同页多开才能同时保留。
+- 配置器的模块选择列表同样来自注册表，可展示模块 `name` 与 `description`。
 
 ## 门户自身的宿主配置
 

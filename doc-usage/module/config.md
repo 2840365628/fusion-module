@@ -104,6 +104,7 @@ moduleManifestBuildPlugin({ manifest: manifestMeta })
   "name": "测试模块",
   "version": "0.0.1",
   "runtime": "vue-esm-app",
+  "description": "测试模块用途说明",
   "entry": "./index.es.js",
   "style": "./style.css"
 }
@@ -111,16 +112,19 @@ moduleManifestBuildPlugin({ manifest: manifestMeta })
 
 行为细节：
 
-- `entry`/`style`/`previewImage` 写的是**相对产物目录的路径**，绝对地址由消费端（门户）按部署位置拼接，所以模块不需要关心自己将来部署在哪。
-- `style` 与 `previewImage` 字段**只在对应文件确实存在时才写入**：模块没有样式就不会有 style 字段，宿主运行时自然跳过样式加载。想带预览图，把 `preview.png` 放进 `dist`（如 `vite` 的 `public/` 目录）即可自动写入 `previewImage` 字段。
+- `entry`/`style` 写的是**相对产物目录的路径**，绝对地址由消费端（门户）按部署位置拼接，所以模块不需要关心自己将来部署在哪。
+- `style` 字段**只在对应文件确实存在时才写入**：模块没有样式就不会有 style 字段，宿主运行时自然跳过样式加载。
+- `description` 来自 `manifestMeta`，有则写入。
+- `contract`、`preview` 不写在 `manifestMeta` 里，而是作为插件选项传入：配置了 `contract` 会原样写入；`preview: true` 会写入 `preview: true`。
 - 全部选项及默认值：
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `manifest` | 必填 | `ModuleManifestMeta`（code/name/version/runtime） |
+| `manifest` | 必填 | `ModuleManifestMeta`（code/name/version/runtime，可选 description） |
 | `entry` | `'./index.es.js'` | 与 `lib.fileName` 对齐 |
 | `style` | `'./style.css'` | 与 `lib.cssFileName` 对齐 |
-| `previewImage` | `'./preview.png'` | 预览图约定名 |
+| `contract` | 不传 | 能力契约，传入则写入 `manifest.contract` |
+| `preview` | `false` | 为 `true` 时写入 `preview: true` |
 | `manifestFileName` | `'manifest.json'` | 一般不改 |
 
 ### `resolve.alias` —— 工作区共享代码

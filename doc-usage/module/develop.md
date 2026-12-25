@@ -34,6 +34,7 @@ export const manifestMeta: ModuleManifestMeta = {
   name: '测试模块',            // 人类可读名称，门户列表里展示
   version: '0.0.1',           // 模块版本，发布新版本时递增
   runtime: 'vue-esm-app',     // 运行时类型标识，当前体系固定为 vue-esm-app
+  description: '测试模块用途说明', // 可选：模块描述，门户/市场展示用
 }
 ```
 
@@ -54,49 +55,64 @@ import EleAdminPlus from 'ele-admin-plus'
 import VxeUIBase from 'vxe-pc-ui'
 import VxeUITable from 'vxe-table'
 import { VueQueryPlugin } from '@tanstack/vue-query'
-import type { ModuleRuntimeContext } from '@fusion-module/contracts'
+import type { ModuleRuntimeContext, RemoteModuleHandle } from '@fusion-module/contracts'
 import { AppProviders } from '@packages/ui'
 import AppComponent from './index.vue'
 import { setHttp } from './axios'
 
-let app: App<Element> | null = null
+const instances = new Set<RemoteModuleHandle>()
 
-export const mount = (container: HTMLElement, context: ModuleRuntimeContext) => {
-  if (app) unmount()                       // ① 可重入保护
-
+export const mount = (
+  container: HTMLElement,
+  context: ModuleRuntimeContext,
+): RemoteModuleHandle => {
   if (context.axios) {
-    setHttp(context.axios)                 // ② 接管宿主的 http 实例
+    setHttp(context.axios)                 // ① 接管宿主的 http 实例
   }
 
-  app = createApp({
+  const app: App<Element> = createApp({
     render() {
       return h(
-        AppProviders,                      // ③ 统一 Provider（license 等）
+        AppProviders,                      // ② 统一 Provider（license 等）
         { license: context.license },
-        { default: () => h(AppComponent, { context }) },  // ④ context 作为 prop 下传
+        { default: () => h(AppComponent, { context }) },  // ③ context 作为 prop 下传
       )
     },
   })
 
-  app.use(ElementPlus).use(EleAdminPlus)   // ⑤ 在自己的 app 实例上注册插件
+  app.use(ElementPlus).use(EleAdminPlus)   // ④ 在自己的 app 实例上注册插件
   app.use(VxeUIBase).use(VxeUITable)
   app.directive('click-outside', ClickOutside)
-  app.use(VueQueryPlugin, { queryClient: context.queryClient || undefined })  // ⑥
+  app.use(VueQueryPlugin, { queryClient: context.queryClient || undefined })  // ⑤
 
   app.mount(container)
+
+  let disposed = false
+  const handle: RemoteModuleHandle = {
+    unmount() {                            // ⑥ 只销毁这一次挂载
+      if (disposed) return
+      disposed = true
+      app.unmount()
+      instances.delete(handle)
+    },
+  }
+
+  instances.add(handle)
+  return handle
 }
 
+/** @deprecated Prefer the handle returned by mount. */
 export const unmount = () => {
-  if (!app) return
-  app.unmount()
-  app = null                               // ⑦ 释放引用
+  for (const handle of [...instances]) {
+    handle.unmount()                       // ⑦ 旧宿主入口：销毁当前全部挂载
+  }
 }
 ```
 
 逐点说明：
 
-- **① 可重入保护**：同一模块产物在页面内是单例（同 entry 只 import 一次），同一模块对象的 `mount` 可能被多次调用。先卸旧再挂新，保证任何时刻最多一个 app 实例。
-- **② 注入 http**：模块自己的 `axios.ts` 暴露 `setHttp`，业务代码统一从那里取实例。这样模块的请求自动带上宿主的 baseURL、token、拦截器，无需自己处理鉴权。
+- **① 注入 http**：模块自己的 `axios.ts` 暴露 `setHttp`，业务代码统一从那里取实例。这样模块的请求自动带上宿主的 baseURL、token、拦截器，无需自己处理鉴权。当前模板里 `http` 仍是模块级变量；同一宿主下各挂载点通常注入同一个 axios，因此多开可以工作。实例私有状态不要放在模块闭包里。
+- **②③ Provider 与 context**：根组件外包一层 `AppProviders`，并把本次挂载收到的 `context` 作为 prop 下传。
 
   ```ts
   // src/axios.ts
@@ -108,9 +124,10 @@ export const unmount = () => {
   export const getHttp = () => http
   ```
 
-- **⑤ 模块自己 createApp**：模块创建**独立的 Vue app 实例**挂到 container 上（而非接入宿主的组件树）。插件（ElementPlus 等）需要在这个新实例上重新 `use`——但注意这些库本体来自宿主共享副本（构建时 external），`use` 只是在新 app 上注册组件/指令，不会引入第二份库代码。
-- **⑥ 共享 queryClient**：把宿主注入的 queryClient 交给 VueQueryPlugin，模块与宿主、模块与模块之间共享同一份查询缓存（同 queryKey 可互相命中）。
-- **⑦ unmount 释放**：`app.unmount()` 会触发组件树完整的卸载钩子；置 `null` 让 ① 的判断恢复初始态。容器残留 DOM 由宿主的 Slot 兜底清理，模块不必手动清。
+- **④ 模块自己 createApp**：每次 `mount` 都创建**独立的 Vue app 实例**挂到对应 container 上（而非接入宿主的组件树）。插件（ElementPlus 等）需要在这个新实例上重新 `use`——但注意这些库本体来自宿主共享副本（构建时 external），`use` 只是在新 app 上注册组件/指令，不会引入第二份库代码。
+- **⑤ 共享 queryClient**：把宿主注入的 queryClient 交给 VueQueryPlugin，模块与宿主、模块与模块之间共享同一份查询缓存（同 queryKey 可互相命中）。
+- **⑥ 返回 handle**：`mount` 必须返回本次挂载的 `RemoteModuleHandle`。`handle.unmount()` 只销毁这一次创建的 app，同一模块因此可以在同一页面挂载多次。容器残留 DOM 由宿主的 Slot 兜底清理，模块不必手动清。
+- **⑦ 模块级 unmount**：已弃用，仅留给旧宿主。实现上应销毁当前全部存活实例，而不是只保留一个模块级 `app`。
 
 ## 第三步：入口 `src/index.ts`
 

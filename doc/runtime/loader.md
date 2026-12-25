@@ -1,6 +1,6 @@
 # 模块加载器实现（loader/）
 
-loader 目录包含两个**包内私有**函数：`loadRemoteModule`（加载远程 ESM 入口）与 `loadStyle`（加载远程样式表）。二者均不在包导出面中，唯一调用方是 [`mountModule`](/runtime/lifecycle#mountmodule)。两者采用同一套设计模式：**以 URL 为键的模块级 Promise 缓存，成功保留、失败删除**。
+loader 目录包含两个**包内私有**函数：`loadRemoteModule`（加载远程 ESM 入口）与 `loadStyle`（加载远程样式表）。二者均不在包导出面中，唯一调用方是 [`mountModule`](/runtime/lifecycle#mountmodule)。两者采用同一套设计模式：**以 URL 为键的模块级 Promise 缓存，成功保留、失败删除**。缓存的是模块定义，不是挂载实例。
 
 ## load-remote-module.ts
 
@@ -76,7 +76,7 @@ export const loadRemoteModule = async (entry: string) => {
 
 ⑥⑦ **失败回收**：await 失败（网络错误、模块执行错误、校验失败）时把缓存条目删掉再重新抛出。效果是**失败不被缓存**，下一次调用会重新发起加载，天然支持重试。需要注意的并发细节：若失败发生时已有其它调用者在 ② 拿到了同一个 rejected task，它们各自收到同一个错误；缓存删除后到达的新调用者则触发全新加载。
 
-返回值：携带 `RemoteModule` 的 Promise。同一 entry 多次成功调用返回**同一个模块对象**（单例语义），这也意味着远程模块的 `mount` 可能被同一对象多次调用（多个挂载点同 entry 时），模块实现需自行保证可重入性——运行时不替模块做实例隔离。
+返回值：携带 `RemoteModule` 的 Promise。同一 entry 多次成功调用返回**同一个模块定义对象**。这只表示模块代码单例，不表示页面上只能挂载一次：同一对象的 `mount` 可以被多个 Slot 调用，每次应返回独立的 [`RemoteModuleHandle`](/contracts#remotemodulehandle)。旧模块若仍用模块级单例 `app`，第二次挂载仍会拆掉第一次。
 
 ## load-style.ts
 

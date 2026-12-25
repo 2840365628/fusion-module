@@ -61,4 +61,4 @@ export const normalizeManifestAssetUrl = (
 }
 ```
 
-把 manifest 中的相对资源路径（manifest 插件写出的 `./index.es.js` 等）以 manifest 自身 URL 为基准解析为绝对 URL：`new URL(relative, base).href`。返回新对象（展开拷贝），不修改入参；`previewImage` **未被归一化**（函数弃用前就只处理 entry/style）。原用途是配合 `fetchJson` 把"manifest 所在目录"作为资源基准。
+把 manifest 中的相对资源路径（manifest 插件写出的 `./index.es.js` 等）以 manifest 自身 URL 为基准解析为绝对 URL：`new URL(relative, base).href`。返回新对象（展开拷贝），不修改入参；只处理 `entry` / `style`。原用途是配合 `fetchJson` 把"manifest 所在目录"作为资源基准。

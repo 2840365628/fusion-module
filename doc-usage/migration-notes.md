@@ -51,9 +51,10 @@ return buildModuleManifest({
 | manifest 获取 | 运行时 `fetchJson(manifestUrl)` | 发布时存档，运行时本地拼接 `buildModuleManifest` |
 | 资源地址归一化 | `normalizeManifestAssetUrl(manifest, manifestUrl)` | `joinUrl(VITE_MODULE_URL, code, version, asset)` |
 | 版本切换 | 重新部署 manifest.json | 注册表改 `versionNo` 即时生效 |
-| `previewImage` | 不支持 | manifest 插件自动写入（产物含 `preview.png` 时） |
+| `description` | 不支持 | `manifestMeta.description` 可选写入 |
+| `contract` / `preview` | 不支持 | 由 manifest 插件选项写入 |
 
-模块侧（`modules/` 下的代码）新旧版本**协议未变**（默认导出 mount/unmount、manifest 插件用法一致），一般无需改动；需要核对的只有：
+模块侧（`modules/` 下的代码）若只需保持原来的单开行为，旧的 `mount`/`unmount` 仍可被新运行时兼容。若要支持同一模块在同一页面挂载多次，必须改 `mount.ts`：每次挂载创建独立实例并返回 handle。manifest 插件用法不变。其余需要核对的只有：
 
 1. `external` 清单是否与当前宿主 `SHARED_DEPS` 对齐（旧模块可能缺 `@vueuse/core`、vxe 系）；
 2. `manifestMeta.code` 是否与目录名一致（新版本地直载按目录名匹配）；

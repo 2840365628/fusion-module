@@ -44,12 +44,17 @@ fusion-module 解决的问题：**多个业务系统各自开发的页面级模�
 
 ```ts
 export default {
-  mount(container: HTMLElement, context: ModuleRuntimeContext) { /* 渲染进 container */ },
-  unmount() { /* 销毁自身 */ },
+  mount(container: HTMLElement, context: ModuleRuntimeContext) {
+    /* 渲染进 container，并返回本次挂载的 handle */
+    return {
+      unmount() { /* 只销毁这一次挂载 */ },
+    }
+  },
+  unmount() { /* 旧协议入口：销毁该模块当前全部挂载 */ },
 }
 ```
 
-宿主不关心模块内部是什么——只要会 mount/unmount，就能被任何接入了 `RemoteModuleSlot` 的系统嵌入。这是"跨系统"成立的根基。
+宿主不关心模块内部是什么——只要会 mount/unmount，就能被任何接入了 `RemoteModuleSlot` 的系统嵌入。这是"跨系统"成立的根基。新模块的 `mount` 应返回 handle，这样同一模块才能在同一页面挂载多次。
 
 ### ② 共享依赖（import map）
 
@@ -80,4 +85,4 @@ Vue、Element Plus、vxe-table 这类公共库**只在宿主存在一份**：
 - **同技术栈**：模块与宿主必须同为 Vue 3 + 同一套共享依赖版本线。没有沙箱，模块代码与宿主同环境执行。
 - **样式不隔离**：模块样式直接注入页面 `<head>`，需自觉用独立的 class 前缀/scoped 样式避免污染。
 - **共享依赖版本对齐**：模块 external 的库，版本必须与宿主提供的版本兼容（门户上传时后端会校验 manifest 中的依赖版本）。
-- **模块单例**：同一个 entry 在页面内只会被 import 一次，同一模块多处挂载共享同一个模块对象，`mount` 需可重入（实践模板已处理：mount 前先 unmount 旧实例）。
+- **模块代码单例、挂载实例可多份**：同一个 entry 在页面内只会被 import 一次，同一模块多处挂载共享同一个模块定义对象。每次 `mount` 应创建独立实例并返回 handle；卸载走该 handle，只销毁对应那一次挂载。旧模块若仍用模块级单例 `app`，同页多开仍会互相拆掉。

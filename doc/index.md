@@ -18,9 +18,9 @@ hero:
 
 features:
   - title: "@fusion-module/contracts"
-    details: 纯类型协议层，零运行时代码。定义 RemoteModule、ModuleManifest、ModuleRuntimeContext、ModuleEventBus、ModuleState 五组接口。
+    details: 纯类型协议层，零运行时代码。定义 RemoteModule、RemoteModuleHandle、ModuleManifest、ModuleRuntimeContext、ModuleEventBus、ModuleState 等接口。
   - title: "@fusion-module/runtime"
-    details: 框架无关运行时内核。实现远程模块加载器（含并发去重缓存）、样式加载器、mount/unmount 生命周期、事件总线、基于 zustand/vanilla 的键值状态容器。
+    details: 框架无关运行时内核。实现远程模块加载器（含并发去重缓存）、样式加载器、按次挂载的 handle 生命周期、事件总线、基于 zustand/vanilla 的键值状态容器。
   - title: "@fusion-module/runtime-vue"
     details: Vue 3 绑定层。RemoteModuleSlot 组件实现加载状态机与三重竞态控制（loadVersion / loadQueue / disposed），useModuleState 将 ModuleState 桥接为 Vue ref。
   - title: "@fusion-module/vite-plugin-module-manifest"
@@ -43,7 +43,7 @@ features:
 | [contracts](/contracts) | 全部协议类型的逐字段说明 |
 | [runtime 概览](/runtime/) | 内核包的文件结构与导出面 |
 | [模块加载器](/runtime/loader) | `loadRemoteModule` / `loadStyle` 的缓存与失败回收实现 |
-| [生命周期](/runtime/lifecycle) | `mountModule` / `unmountModule` / `ModuleInstance` |
+| [生命周期](/runtime/lifecycle) | `activateModule` / `mountModule` / `unmountModule` / `ModuleInstance` |
 | [事件总线](/runtime/event-bus) | `createModuleEventBus` 的 Map+Set 实现 |
 | [状态容器](/runtime/store) | `createModuleState` 基于 zustand/vanilla 的实现 |
 | [runtime-vue 概览](/runtime-vue/) | Vue 绑定包的文件结构与导出面 |

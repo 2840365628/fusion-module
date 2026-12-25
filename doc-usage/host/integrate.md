@@ -38,7 +38,7 @@ Props 语义：
 |---|---|---|
 | `module-code` | ✅ | 要装载的模块编码；**变化时自动卸旧挂新**（含竞态保护，快速切换安全） |
 | `resolve-manifest` | ✅ | `(code) => Promise<ModuleManifest>`，生产期的模块解析方式，宿主自由实现 |
-| `load-module` | — | `(code) => Promise<RemoteModule>`，**优先级高于 resolve-manifest** 的旁路，传了就完全绕过 manifest/样式加载流程 |
+| `load-module` | — | `(code) => Promise<RemoteModule>`，**优先级高于 resolve-manifest** 的旁路，传了就绕过 manifest/样式加载；拿到模块后仍由 runtime 挂载并生成 handle |
 | `context` | — | 注入模块的运行时上下文 |
 
 组件自带 loading / 失败两种覆盖层 UI，可用具名插槽替换：
@@ -106,8 +106,11 @@ export const buildModuleManifest = (input: {
   moduleCode: string
   moduleName: string
   version: string
+  description?: string
   entry: string      // manifest.json 里的相对路径，如 './index.es.js'
   style?: string
+  contract?: ModuleManifest['contract']
+  preview?: boolean
 }): ModuleManifest => {
   const base = joinUrl(import.meta.env.VITE_MODULE_URL, input.moduleCode, input.version)
   const toAssetUrl = (p: string) => joinUrl(base, p.replace(/^\.?\//, ''))
@@ -117,8 +120,11 @@ export const buildModuleManifest = (input: {
     name: input.moduleName,
     runtime: 'vue-esm-app',
     version: input.version,
+    description: input.description,
     entry: toAssetUrl(input.entry),
     style: input.style ? toAssetUrl(input.style) : undefined,
+    contract: input.contract,
+    preview: input.preview,
   }
 }
 ```
