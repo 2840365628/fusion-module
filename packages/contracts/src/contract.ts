@@ -1,12 +1,38 @@
+/**
+ * Optional capability declaration for a module.
+ *
+ * Describes how the module participates in shared {@link ModuleState} keys and
+ * {@link ModuleEventBus} events. Hosts may use this for validation or display.
+ * The runtime loader does not consume it.
+ */
 export interface ModuleContract {
-  /** 写入共享状态（ModuleState.set）的 key */
+  /**
+   * Shared-state keys this module writes through `ModuleState.set`.
+   */
   provides?: string[]
-  /** 必需的共享状态 key：没有模块提供时，本模块无法正常工作 */
+
+  /**
+   * Shared-state keys this module needs in order to work.
+   * When no mounted module provides a required key, the host may treat this
+   * module as unable to function.
+   */
   requires?: string[]
-  /** 可选的共享状态 key：有则使用，没有也不影响工作 */
+
+  /**
+   * Shared-state keys this module can use when present.
+   * Absence of these keys does not prevent the module from working.
+   */
   optional?: string[]
-  /** 通过事件总线（ModuleEventBus.emit）发出的事件 */
+
+  /**
+   * Event names this module emits through `ModuleEventBus.emit`.
+   * Prefer a `domain:action` form such as `patient:selected`.
+   */
   emits?: string[]
-  /** 通过事件总线（ModuleEventBus.on）监听的事件 */
+
+  /**
+   * Event names this module listens for through `ModuleEventBus.on`.
+   * Prefer a `domain:action` form such as `patient:selected`.
+   */
   listens?: string[]
 }

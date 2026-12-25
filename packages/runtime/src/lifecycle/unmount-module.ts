@@ -5,5 +5,5 @@ export const unmountModule = async (instance: ModuleInstance) => {
     throw new Error('Module instance is required')
   }
 
-  await instance.remoteModule.unmount()
+  await instance.handle.unmount()
 }

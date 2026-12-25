@@ -11,10 +11,9 @@ pnpm add @fusion-module/runtime @fusion-module/contracts
 
 ## What's inside
 
-- `mountModule` / `unmountModule` — lifecycle helpers
-- `loadRemoteModule` — fetch + import a remote module by manifest
+- `activateModule` / `mountModule` / `unmountModule` — lifecycle helpers
 - `createModuleEventBus` — pub/sub bus across mounted modules
-- `ModuleInstance` — per-mount handle
+- `ModuleInstance` — per-mount handle; teardown goes through `handle.unmount()`
 
 ## License
 

@@ -11,9 +11,10 @@ pnpm add @fusion-module/contracts
 
 ## What's inside
 
-- `ModuleManifest` / `ModuleManifestMeta` — describe a remote module
+- `ModuleManifest` / `ModuleManifestMeta` — describe a remote module, including optional `description`
+- `ModuleContract` — optional capability contract written into the manifest
 - `ModuleRuntimeContext` — runtime context passed to mounted modules
-- `RemoteModule` — the `mount` / `unmount` contract that every remote module exports
+- `RemoteModule` / `RemoteModuleHandle` — the mount contract every remote module exports; `mount` should return a per-instance handle
 - `ModuleEventBus` / `ModuleState` — pub/sub and key-value state interfaces
 
 ## Extending types

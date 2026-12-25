@@ -1,4 +1,5 @@
 export * from './module-instance'
+export * from './lifecycle/activate-module'
 export * from './lifecycle/mount-module'
 export * from './lifecycle/unmount-module'
 export * from './event/create-module-event-bus'

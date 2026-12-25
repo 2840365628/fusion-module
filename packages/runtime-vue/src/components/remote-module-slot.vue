@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { mountModule, unmountModule, type ModuleInstance } from '@fusion-module/runtime'
+import {
+  activateModule,
+  mountModule,
+  unmountModule,
+  type ModuleInstance,
+} from '@fusion-module/runtime'
 import type { ModuleManifest, ModuleRuntimeContext, RemoteModule } from '@fusion-module/contracts'
 import RemoteModuleLoading from './remote-module-loading.vue'
 import RemoteModuleError from './remote-module-error.vue'
@@ -49,14 +54,12 @@ const loadAndMount = async (version: number, moduleCode: string) => {
       await nextTick()
       if (!moduleContainerRef.value || !isCurrentLoad(version, moduleCode)) return
 
-      await remoteModule.mount(moduleContainerRef.value, props.context || {})
-
-      instance = {
-        manifest: { code: moduleCode } as ModuleManifest,
+      instance = await activateModule({
         remoteModule,
         container: moduleContainerRef.value,
         context: props.context || {},
-      }
+        manifest: { code: moduleCode } as ModuleManifest,
+      })
     } else if (props.resolveManifest) {
       const manifest = await props.resolveManifest(moduleCode)
       if (!isCurrentLoad(version, moduleCode)) return
