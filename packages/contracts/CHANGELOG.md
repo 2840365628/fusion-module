@@ -1,5 +1,11 @@
 # @fusion-module/contracts
 
+## 0.5.0
+
+### Minor Changes
+
+- 324fe3d: Support mounting the same module multiple times on one page, and add an optional manifest description field.
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @fusion-module/vite-plugin-module-manifest
 
+## 1.3.0
+
+### Minor Changes
+
+- 324fe3d: Add optional manifest description and stop writing previewImage.
+
+### Patch Changes
+
+- Updated dependencies [324fe3d]
+  - @fusion-module/contracts@0.5.0
+
 ## 1.2.0
 
 ### Minor Changes

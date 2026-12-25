@@ -1,5 +1,17 @@
 # @fusion-module/runtime-vue
 
+## 0.5.0
+
+### Minor Changes
+
+- 324fe3d: Support mounting the same module multiple times on one page, and add an optional manifest description field.
+
+### Patch Changes
+
+- Updated dependencies [324fe3d]
+  - @fusion-module/contracts@0.5.0
+  - @fusion-module/runtime@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
